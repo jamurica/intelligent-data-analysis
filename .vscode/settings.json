@@ -1,0 +1,14 @@
+{
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/.jj": true,
+        "**/.DS_Store": true,
+        "**/Thumbs.db": true,
+        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.aux": true,
+        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.log": true,
+        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.gz": true,
+        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.out": true
+    }
+}

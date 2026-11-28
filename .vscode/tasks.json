@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "LaTeX: kompiluj sprawozdanie SOM",
+      "type": "process",
+      "command": "${workspaceFolder}/.tmp/latex-tool/tectonic.exe",
+      "args": [
+        "--only-cached",
+        "Zadanie_4_SOM.tex"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/lab04_som",
+        "env": {
+          "TECTONIC_CACHE_DIR": "${workspaceFolder}/.tmp/latex-tool/cache"
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}
