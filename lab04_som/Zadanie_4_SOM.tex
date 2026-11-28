@@ -1,0 +1,335 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[polish]{babel}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath,graphicx,booktabs}
+
+\title{Zadanie Egzaminacyjne.\\Kompresja obrazów w skali szarości za pomocą SOM}
+% Przed oddaniem można uzupełnić dane autora.
+\author{Jakub Mirowski (264354)\\
+Informatyka stosowana, Data Science\\Inteligentna Analiza Danych, Politechnika Łódzka}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Cel zadania}
+Celem było zbadanie wpływu początkowej liczby neuronów sieci SOM na
+stopień kompresji (CR) i jakość rekonstrukcji (PSNR). Dla każdego
+z trzech obrazów, \texttt{cameraman.png}, \texttt{peppers.png}
+i \texttt{zelda.png}, sprawdzono siedem początkowych rozmiarów sieci
+przy stałych parametrach treningu.
+
+\section{Wstęp teoretyczny}
+Obraz dzieli się na niepokrywające się ramki. Ramka \(2\times2\)
+daje wektor \(\mathbf{x}_k\) czterech jasności. Dla ramki zachowuje się
+normę euklidesową \(r_k=\lVert\mathbf{x}_k\rVert_2\) i dla \(r_k>0\)
+wyznacza kierunek \(\mathbf{u}_k=\mathbf{x}_k/r_k\).
+Kierunek opisuje względny układ jasności, a norma ich skalę.
+
+W jednowarstwowej sieci konkurencyjnej każdą składową wagi losuje się
+z przedziału \([-1,1]\), a następnie normalizuje wektory wag do długości
+jednostkowej. Wygrywa neuron, którego waga ma największy iloczyn skalarny
+z kierunkiem ramki. Reguła WTA z algorytmu~2.1 w~\cite{wyklad}
+aktualizuje tylko jego wektor \(\mathbf{w}\):
+\begin{equation}
+  \widetilde{\mathbf{w}}=\mathbf{w}+\eta(\mathbf{u}_k-\mathbf{w}),
+  \qquad
+  \mathbf{w}\gets\frac{\widetilde{\mathbf{w}}}
+                         {\lVert\widetilde{\mathbf{w}}\rVert_2}.
+\end{equation}
+Po uczeniu usuwa się neurony, które ani razu nie wygrały.
+Każda ramka otrzymuje indeks \(L_k\) wyznaczony na wyuczonych
+wagach i skwantowaną normę \(T_k=\operatorname{round}(r_k/q)\).
+Słownik \(\mathbf{W}_8\) zawiera ośmiobitowe składowe ze znakiem
+\(\operatorname{round}(127w)\). Rekonstrukcja według algorytmu~2.2
+w~\cite{wyklad} przyjmuje postać
+\begin{equation}
+  \widehat{\mathbf{x}}_k=qT_k\,\frac{\mathbf{W}_8[L_k]}{127}.
+\end{equation}
+Piksele rekonstrukcji zaokrągla się i ogranicza do zakresu \([0,255]\).
+
+Dla obrazu \(N\times N\), \(K\) neuronów po treningu i \(B\) ramek
+stopień kompresji ma postać
+\begin{equation}
+  \mathrm{CR}=\frac{8N^2}{32K+B(b_L+b_T)}.
+  \label{eq:cr}
+\end{equation}
+Wielkości \(b_L\) i \(b_T\) oznaczają liczby bitów potrzebne do zapisu
+odpowiednio \(K-1\) i \(\max(T)\). Dla stałej wartości zero przyjęto
+szerokość 0 bitów. Wzór~\eqref{eq:cr} obejmuje słownik, indeksy i normy.
+Nagłówki i narzut formatu zapisu pozostają poza modelem.
+Jakość obrazu zrekonstruowanego mierzy się w decybelach:
+\begin{equation}
+  \mathrm{PSNR}=10\log_{10}\!\left(\frac{255^2}{\mathrm{MSE}}\right),
+  \qquad
+  \mathrm{MSE}=\frac{1}{N^2}\sum_{i=1}^{N}\sum_{j=1}^{N}
+     (x_{ij}-\widehat{x}_{ij})^2.
+\end{equation}
+Przy \(\mathrm{MSE}=0\) przyjęto \(\mathrm{PSNR}=+\infty\).
+
+\section{Eksperyment i wyniki}
+Obraz \(128\times128\) px odczytano jako ośmiobitowe jasności.
+Podzielono go na 4096 ramek przetwarzanych wierszami.
+Każdy trening rozpoczynał się od losowych wag wygenerowanych z ziarnem~0.
+Użyto 20 epok, \(\eta=0{,}2\) i \(q=10\), zgodnie z parametrami
+sugerowanymi w~\cite{wyklad}. Kod pomija zerowe ramki podczas treningu,
+koduje je z \(T_k=0\) i przy remisie wybiera pierwszy indeks.
+Połówki zaokrągla do liczby parzystej.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Wyniki dla kolejnych liczebności początkowych \(K_0\).}
+  \label{tab:wyniki}
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    \(K_0\) & \(K\) & Bity na indeks & Koszt [bity] & CR & MSE & PSNR [dB]\\
+    \midrule
+       4 &  2 & 1 & 28\,736 & 4,56 & 383,92 & 22,29\\
+       8 &  4 & 2 & 32\,896 & 3,98 & 249,99 & 24,15\\
+      16 &  6 & 3 & 37\,056 & 3,54 & 217,29 & 24,76\\
+      32 &  9 & 4 & 41\,248 & 3,18 & 154,13 & 26,25\\
+      64 & 15 & 4 & 41\,440 & 3,16 & 147,06 & 26,46\\
+     128 & 24 & 5 & 45\,824 & 2,86 & 120,55 & 27,32\\
+     256 & 31 & 5 & 46\,048 & 2,85 & 105,54 & 27,90\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+W każdym przebiegu norma wymagała 6 bitów na ramkę.
+Modelowy koszt obrazu przed kompresją wyniósł 131\,072 bity.
+Tabela~\ref{tab:wyniki} zawiera pełne zestawienie przebiegów,
+a rysunek~\ref{fig:cr} pokazuje zależność między metrykami.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=.76\linewidth]{wyniki_cameraman/cr_psnr.png}
+  \caption{Stopień kompresji względem PSNR. Etykiety punktów oznaczają \(K_0\).}
+  \label{fig:cr}
+\end{figure}
+
+\section{Interpretacja i wnioski}
+W badanym przebiegu zwiększanie \(K_0\) poprawiało PSNR i obniżało CR.
+Przy \(K_0=4\) pozostały dwa neurony i uzyskano najwyższy CR, równy 4,56.
+Przy \(K_0=256\) pozostało 31 neuronów i uzyskano najwyższy PSNR,
+równy 27,90 dB. Między skrajnymi konfiguracjami PSNR wzrósł o 5,61 dB,
+a MSE spadł z 383,92 do 105,54. Większy słownik pozwala reprezentować
+więcej kierunków wektorów ramek.
+
+Koszt kompresji zależy od liczby neuronów pozostałych po treningu.
+Przy przejściu od 6 do 9 neuronów indeks rośnie z 3 do 4 bitów dla każdej
+z 4096 ramek. Od 9 do 15 neuronów szerokość indeksu pozostaje równa 4,
+więc koszt zwiększa się o 192 bity potrzebne na dodatkowe wagi.
+Rysunek~\ref{fig:obrazy} zestawia oryginał ze skrajnymi rekonstrukcjami.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tabular}{@{}ccc@{}}
+    \includegraphics[width=.28\linewidth]{cameraman.png} &
+    \includegraphics[width=.28\linewidth]{wyniki_cameraman/rekonstrukcja_k4.png} &
+    \includegraphics[width=.28\linewidth]{wyniki_cameraman/rekonstrukcja_k256.png}\\
+    Oryginał & \(K_0=4\) & \(K_0=256\)
+  \end{tabular}
+  \caption{Porównanie oryginału i rekonstrukcji dla skrajnych wartości \(K_0\).}
+  \label{fig:obrazy}
+\end{figure}
+
+Powyższa analiza dotyczy obrazu \texttt{cameraman.png}. Pozostałe obrazy porównano w sekcji~\ref{sec:porownanie}.
+Wykład przyjmuje 5 bitów na wagę w przykładzie i 8 we wzorze ogólnym.
+Tutaj użyto 8 bitów zarówno w bilansie kosztów, jak i w dekoderze.
+
+\clearpage
+\section{Porównanie trzech obrazów}
+\label{sec:porownanie}
+Punkt 2.3.1 wykładu wymaga użycia przynajmniej jednego obrazu.
+Rozszerzone badanie obejmuje także \texttt{peppers.png} i
+\texttt{zelda.png}. Każdy obraz trenowano i kodowano osobno, przy tej
+samej kolejności ramek, ziarnie i parametrach co w badaniu
+\texttt{cameraman.png}. Każdy słownik opisuje ramki jednego obrazu.
+Przed porównaniem odczytano w każdym przypadku wartości jasności z
+palety PNG. W żadnym z trzech obrazów nie wystąpiła całkowicie czarna
+ramka \(2\times2\).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Wyniki dla \texttt{peppers.png} i \texttt{zelda.png}.
+           Wyniki \texttt{cameraman.png} zawiera tabela~\ref{tab:wyniki}.}
+  \label{tab:pozostale}
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    & \multicolumn{3}{c}{\texttt{peppers.png}} &
+      \multicolumn{3}{c}{\texttt{zelda.png}}\\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    \(K_0\) & \(K\) & CR & PSNR [dB] & \(K\) & CR & PSNR [dB]\\
+    \midrule
+      4 &  2 & 4,56 & 24,35 &  1 & 5,33 & 26,94\\
+      8 &  3 & 3,99 & 25,10 &  3 & 3,99 & 27,59\\
+     16 &  5 & 3,54 & 26,11 &  3 & 3,99 & 27,59\\
+     32 &  9 & 3,18 & 27,78 &  7 & 3,53 & 29,42\\
+     64 & 14 & 3,17 & 28,15 & 11 & 3,17 & 29,96\\
+    128 & 23 & 2,86 & 30,12 & 17 & 2,87 & 31,89\\
+    256 & 32 & 2,84 & 31,12 & 24 & 2,86 & 32,12\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Jakość rekonstrukcji}
+Dla każdego \(K_0\) najwyższy PSNR uzyskała \texttt{zelda.png},
+a najniższy \texttt{cameraman.png}. Przy tym samym \(K_0=256\)
+wyniki wynoszą odpowiednio 32,12, 31,12 i 27,90 dB (kolejno
+\texttt{zelda.png}, \texttt{peppers.png} i \texttt{cameraman.png}).
+W samych przykładach wizualnych można porównać lokalne krawędzie
+i fakturę. Przy małym słowniku skwantowana norma nadal oddaje ogólną
+jasność ramki, ale mała liczba kierunków ogranicza możliwe różnice
+jasności pomiędzy jej czterema pikselami. Dodatkowe prototypy pomagają
+w odtworzeniu tych różnic. Badanie nie mierzy osobno błędu kwantyzacji
+norm, błędu kwantyzacji słownika i błędu doboru prototypu,
+więc nie można przypisać im udziałów w łącznym MSE.
+
+\subsection{Koszt indeksów i martwe neurony}
+We wszystkich 21 przebiegach skwantowana norma wymagała 6 bitów.
+Przy \(K_0=4\) obraz \texttt{zelda.png} zachował tylko jeden neuron.
+Wszystkie ramki odwołują się wtedy do tego samego wpisu, więc indeks
+ma koszt 0 bitów. Pozostaje 32-bitowy słownik i \(4096\cdot6\) bitów
+norm, łącznie 24\,608 bitów. Wynikający stąd CR wynosi 5,33.
+Dla pozostałych dwóch obrazów przy \(K_0=4\) istnieją dwa aktywne
+neurony, co zwiększa koszt indeksów o 4096 bitów i koszt słownika
+o kolejne 32 bity. CR spada do 4,56.
+
+Dla \texttt{zelda.png} przebiegi z \(K_0=8\) i \(K_0=16\) dały ten
+sam rozmiar aktywnego słownika oraz identyczne CR i PSNR. Punkty
+pokrywają się na wykresie. Zwiększenie liczby neuronów początkowych
+zapewnia większy dostępny słownik, lecz o jego faktycznym rozmiarze
+decyduje liczba zwycięzców podczas treningu.
+
+\begin{figure}[p]
+  \centering
+  \begin{minipage}{.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{wyniki_peppers/cr_psnr.png}\\
+    \texttt{peppers.png}
+  \end{minipage}\hfill
+  \begin{minipage}{.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{wyniki_zelda/cr_psnr.png}\\
+    \texttt{zelda.png}
+  \end{minipage}
+  \caption{Zależność CR od PSNR dla dodatkowych obrazów. Dla
+    \texttt{zelda.png} konfiguracje 8 i 16 mają wspólny punkt.}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \begin{tabular}{@{}ccc@{}}
+    Oryginał & \(K_0=4\) & \(K_0=256\)\\[3pt]
+    \includegraphics[width=.27\linewidth]{peppers.png} &
+    \includegraphics[width=.27\linewidth]{wyniki_peppers/rekonstrukcja_k4.png} &
+    \includegraphics[width=.27\linewidth]{wyniki_peppers/rekonstrukcja_k256.png}\\[3pt]
+    \multicolumn{3}{c}{\texttt{peppers.png}}\\[8pt]
+    \includegraphics[width=.27\linewidth]{zelda.png} &
+    \includegraphics[width=.27\linewidth]{wyniki_zelda/rekonstrukcja_k4.png} &
+    \includegraphics[width=.27\linewidth]{wyniki_zelda/rekonstrukcja_k256.png}\\[3pt]
+    \multicolumn{3}{c}{\texttt{zelda.png}}
+  \end{tabular}
+  \caption{Oryginały i rekonstrukcje dla skrajnych liczebności sieci.}
+\end{figure}
+
+\clearpage
+\section{Wybrane fragmenty implementacji}
+Poniższe fragmenty pochodzą z \texttt{som.py}. Kompletne definicje
+funkcji oraz obsługa wejścia i zapisu wyników znajdują się w skrypcie.
+
+\subsection{Wybór zwycięzcy i normalizacja}
+Iloczyn macierzy wag i wzorca daje odpowiedź każdego neuronu.
+\texttt{argmax} wskazuje pierwszy indeks osiągający maksimum.
+Po przesunięciu wagi zwycięzcy w stronę wzorca normalizacja
+przywraca długość jednostkową. Tablica \texttt{used} zapamiętuje,
+które neurony wygrały co najmniej raz.
+\begin{verbatim}
+winner = int(np.argmax(weights @ pattern))
+updated = weights[winner] + learning_rate * (pattern - weights[winner])
+weights[winner] = updated / np.linalg.norm(updated)
+used[winner] = True
+\end{verbatim}
+
+\subsection{Kwantyzacja i odtworzenie ramki}
+Norma i kierunek przechodzą odrębne etapy kodowania. Kwantyzacja
+normy sprowadza ją do wielokrotności \(q\). Dla kierunku
+\texttt{dictionary} przechowuje składowe jako \texttt{int8}.
+Na etapie odtwarzania \texttt{dictionary[indices]} dobiera po jednym
+prototypie dla każdej ramki, a \texttt{levels[:, None]} stosuje do niego
+odpowiedni mnożnik.
+\begin{verbatim}
+levels = np.rint(norms / q).astype(np.int64)
+indices[nonzero] = np.argmax(patterns @ weights.T, axis=1)
+dictionary = np.rint(127 * weights).astype(np.int8)
+
+frames = (q * levels[:, None]) * (dictionary[indices].astype(np.float64) / 127)
+\end{verbatim}
+
+\subsection{Bilans bitowy}
+\texttt{bit\_length()} określa liczbę bitów potrzebnych do zapisu
+maksymalnej nieujemnej wartości pola. Rozmiar słownika wynika z
+liczby jego składowych, a każda ramka dokłada jeden indeks i jedną
+skwantowaną normę.
+\begin{verbatim}
+index_bits = (len(dictionary) - 1).bit_length()
+level_bits = int(levels.max()).bit_length()
+compressed_bits = 8 * dictionary.size + len(levels) * (index_bits + level_bits)
+\end{verbatim}
+
+\section{Wnioski z porównania}
+We wszystkich trzech obrazach zwiększenie początkowego rozmiaru
+sieci od 4 do 256 poprawiło PSNR i zmniejszyło CR. Skala tej zmiany
+była zależna od obrazu. Dla \texttt{zelda.png} wzrost jakości między
+skrajnymi konfiguracjami wyniósł 5,18 dB, dla \texttt{peppers.png}
+6,76 dB, a dla \texttt{cameraman.png} 5,61 dB. W modelu kosztu
+największe skoki CR wiążą się ze zmianą szerokości indeksu.
+Same liczby neuronów startowych nie wystarczają do wyznaczenia
+CR. Potrzebna jest też liczba neuronów, które przeżyły trening,
+oraz szerokość pola normy.
+
+\subsection{Ograniczenia badania}
+\begin{itemize}
+  \item Dla każdej konfiguracji użyto jednego ziarna i stałej
+    kolejności ramek. Każda aktualizacja WTA wpływa na wybór kolejnych
+    zwycięzców. Inna inicjalizacja lub kolejność może zatem zmienić
+    liczbę aktywnych neuronów oraz CR i PSNR. Pojedynczy przebieg
+    nie pozwala oszacować tej zmienności.
+  \item Każdy słownik wyuczono na ramkach obrazu, który następnie
+    kompresowano. Badanie nie określa, jak ten sam słownik sprawdziłby
+    się przy kompresji innych obrazów.
+  \item PSNR podsumowuje błąd pikseli w całym obrazie. Dwa obrazy
+    o podobnym PSNR mogą mieć błędy w różnych miejscach. Porównanie
+    rekonstrukcji pozwala dodatkowo obejrzeć lokalne różnice na
+    krawędziach i w drobnych szczegółach.
+\end{itemize}
+
+\section{Odtwarzalność}
+Do wszystkich przebiegów użyto skryptu \texttt{som.py}.
+Badanie można powtórzyć w PowerShell z katalogu zawierającego
+\texttt{.venv} i \texttt{lab04\_som}:
+\begin{verbatim}
+.\.venv\Scripts\python.exe lab04_som/som.py --wyniki lab04_som/powtorzenie
+\end{verbatim}
+Dodatkowe obrazy wymagają podania ścieżki do danych wejściowych:
+\begin{verbatim}
+.\.venv\Scripts\python.exe lab04_som/som.py --obraz lab04_som/peppers.png `
+  --wyniki lab04_som/powtorzenie_peppers
+\end{verbatim}
+Dla \texttt{zelda.png} należy odpowiednio zmienić ścieżki.
+Każdy przebieg zapisuje tabelę CSV, wykres i siedem rekonstrukcji PNG
+w nowym katalogu.
+
+\begin{thebibliography}{9}
+  \bibitem{wyklad}
+  K.~Stokfiszewski, \emph{Inteligentna Analiza Danych. Wykład nr 3},
+  Instytut Informatyki Politechniki Łódzkiej, rozdział 2.
+\end{thebibliography}
+\end{document}
