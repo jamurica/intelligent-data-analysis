@@ -5,7 +5,7 @@ The tasks use the instructor's Jupyter notebooks. The table follows the original
 | Task | Topic | Notebook | Main libraries | Status |
 |---|---|---|---|---|
 | 1 | Matrix and vector operations | [Matrices and vectors](Task_1_Matrix_and_vector_operations/Matrices_and_vectors.ipynb) | NumPy | Implemented and verified |
-| 3 | Binary classification | [Binary classification](Task_3_Binary_classification/Binary_classification.ipynb) | NumPy, Matplotlib, TensorFlow/Keras, h5py | Template imported |
+| 3 | Binary classification | [Binary classification](Task_3_Binary_classification/Binary_classification.ipynb) | NumPy, Matplotlib, TensorFlow/Keras, h5py | Implemented and verified |
 | 5 | Function approximation | [Function approximation](Task_5_Function_approximation/Function%20approximation.ipynb) | NumPy, Matplotlib, TensorFlow/Keras, h5py | Template imported |
 
 ## Setup on Windows
