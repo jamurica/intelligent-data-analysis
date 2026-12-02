@@ -7,10 +7,10 @@
       "command": "${workspaceFolder}/.tmp/latex-tool/tectonic.exe",
       "args": [
         "--only-cached",
-        "Zadanie_4_SOM.tex"
+        "Mirowski_Zadanie_4_SOM.tex"
       ],
       "options": {
-        "cwd": "${workspaceFolder}/lab04_som",
+        "cwd": "${workspaceFolder}/Part1/lab04_som",
         "env": {
           "TECTONIC_CACHE_DIR": "${workspaceFolder}/.tmp/latex-tool/cache"
         }

@@ -6,9 +6,6 @@
         "**/.jj": true,
         "**/.DS_Store": true,
         "**/Thumbs.db": true,
-        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.aux": true,
-        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.log": true,
-        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.gz": true,
-        "**/g:\\Projekty_Repo\\intelligent-data-analysis\\lab04_som\\Zadanie_4_SOM.out": true
+        "Part1/lab04_som/Mirowski_Zadanie_4_SOM.{aux,log,gz,synctex.gz,out}": true
     }
 }
