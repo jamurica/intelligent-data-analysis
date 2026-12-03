@@ -1,12 +1,13 @@
 # Intelligent Data Analysis II
 
-The tasks use the instructor's Jupyter notebooks. The table follows the original assignment numbering.
+Tasks 1, 3, and 5 use the instructor's Jupyter notebooks. Task 7 is an individual project. The table follows the original assignment numbering.
 
 | Task | Topic | Notebook | Main libraries | Status |
 |---|---|---|---|---|
 | 1 | Matrix and vector operations | [Matrices and vectors](Task_1_Matrix_and_vector_operations/Matrices_and_vectors.ipynb) | NumPy | Implemented and verified |
 | 3 | Binary classification | [Binary classification](Task_3_Binary_classification/Binary_classification.ipynb) | NumPy, Matplotlib, TensorFlow/Keras, h5py | Implemented and verified |
 | 5 | Function approximation | [Function approximation](Task_5_Function_approximation/Function%20approximation.ipynb) | NumPy, Matplotlib, TensorFlow/TF-Keras, h5py | Implemented and verified |
+| 7 | Image inpainting using convolutional autoencoders | [Image inpainting](Task_7_Image_inpainting/Image_inpainting.ipynb) | NumPy, Matplotlib, TensorFlow/Keras, h5py | Implemented and verified |
 
 ## Setup on Windows
 
@@ -22,7 +23,7 @@ py -3.13 -m venv Part2/.venv
 
 If the Python launcher selects an inaccessible Microsoft Store alias, use a direct path to Python 3.13. The existing Part 1 environment can also create the new environment with `.\.venv\Scripts\python.exe -m venv Part2/.venv`.
 
-In VS Code, use the Python and Jupyter extensions. For Tasks 1 and 3, open the notebook, choose **Select Kernel → Python Environments**, and select `Part2/.venv/Scripts/python.exe`. The working directory should be the notebook's own directory so the supplied code can resolve relative paths. IPykernel provides the kernel, and nbformat and nbclient support notebook validation and command-line execution.
+In VS Code, use the Python and Jupyter extensions. For Tasks 1, 3, and 7, open the notebook, choose **Select Kernel → Python Environments**, and select `Part2/.venv/Scripts/python.exe`. The working directory should be the notebook's own directory so the code can resolve relative paths. IPykernel provides the kernel, and nbformat and nbclient support notebook validation and command-line execution.
 
 Task 3 downloads IMDb and saves its prepared arrays and model locally. The source archives and optional handbook are kept locally in `_incoming_part2/`.
 
@@ -37,3 +38,7 @@ The supplied example reloads an H5 model saved with the `mse` loss alias. TF-Ker
 ```
 
 Task 5 downloads Boston Housing and writes to the supplied model and array filenames. Make a local copy of its task directory under `.tmp/` to preserve the originals. Open the copy in VS Code and choose **Select Kernel → Jupyter Kernels → Python (IDA II Task 5)**.
+
+### Task 7 image inpainting
+
+The notebook includes saved outputs from CPU training and all 18 test comparisons. Use **Run All** with the standard Part 2 kernel to train and evaluate both models. The notebook uses `Part2/.keras/` as the default cache when it exists. Keras downloads any missing datasets. Training saves local weights in the task's `outputs/` directory. Git ignores the cache, `outputs/`, and `_incoming_task7/`.
